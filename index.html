@@ -108,12 +108,15 @@
       background: linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, transparent 25%, transparent 68%, rgba(0,0,0,0.78) 100%);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.9s ease-out;
+      transition: opacity 0.65s ease-out;
+      will-change: opacity;
+      transform: translateZ(0);
       z-index: 8;
     }
     .player-wrap.show-ui .overlay-ui {
       opacity: 1;
       pointer-events: auto;
+      transition: opacity 0.12s ease-in;
     }
     .ov-top {
       display: flex;
@@ -233,6 +236,8 @@
       padding: 6px 0;
       z-index: 25;
       font-size: 0.84rem;
+      transform: translateZ(0);
+      touch-action: manipulation;
     }
     .menu-head {
       padding: 7px 12px;
@@ -636,16 +641,19 @@
       try { localStorage.setItem("ms_pos_" + key, JSON.stringify({ t: Math.floor(t), d: Math.floor(d) })); } catch {}
     }
 
-    // --- Overlay Show/Hide Responsive Behavior (Touch-safe: no synthetic mousemove flicker!) ---
+    // --- Overlay Show/Hide Responsive Behavior (Anti-flash & Landscape-safe) ---
+    let uiShownAt = 0;
     function showOverlay(autoHide = true) {
+      const wasHidden = !playerWrap.classList.contains("show-ui");
       playerWrap.classList.add("show-ui");
+      if (wasHidden) uiShownAt = Date.now();
       clearTimeout(uiHideTimer);
       if (autoHide && !video.paused && settingsMenu.classList.contains("hidden")) {
         uiHideTimer = setTimeout(() => {
           if (settingsMenu.classList.contains("hidden") && !video.paused) {
             playerWrap.classList.remove("show-ui");
           }
-        }, 4500);
+        }, 5000);
       }
     }
     function toggleOverlay() {
@@ -655,6 +663,11 @@
         return;
       }
       if (playerWrap.classList.contains("show-ui") && !video.paused) {
+        // Guard: never instantly hide overlay within 900ms of appearing (prevents flash-hide on mobile fullscreen!)
+        if (Date.now() - uiShownAt < 900) {
+          showOverlay(true);
+          return;
+        }
         playerWrap.classList.remove("show-ui");
         clearTimeout(uiHideTimer);
       } else {
@@ -662,43 +675,73 @@
       }
     }
 
-    // Tap / double-tap handler on video center area
+    // Single unified tap / double-tap handler on playerWrap (prevents video + overlay double-firing!)
     let lastTapTime = 0;
     let tapSingleTimer = null;
-    function handleVideoTap(clientX) {
+    const ovBottomEl = document.getElementById("ovBottom");
+    playerWrap.addEventListener("click", (e) => {
+      if (!driveFrame.classList.contains("hidden")) return;
+      // Ignore clicks on controls, buttons, bottom bar, or settings menu
+      if (
+        ovBottomEl.contains(e.target) ||
+        settingsMenu.contains(e.target) ||
+        centerPlay.contains(e.target)
+      ) {
+        return;
+      }
       if (!settingsMenu.classList.contains("hidden")) {
         closeSettings();
         showOverlay(true);
         return;
       }
       const rect = playerWrap.getBoundingClientRect();
-      const relX = (clientX - rect.left) / rect.width;
+      const relX = (e.clientX - rect.left) / rect.width;
       const now = Date.now();
+
+      // Double-tap left/right = -10s / +10s, center = play/pause
       if (now - lastTapTime < 300) {
         clearTimeout(tapSingleTimer);
         lastTapTime = 0;
         if (relX < 0.35) seekBy(-10);
         else if (relX > 0.65) seekBy(10);
         else togglePlay();
-      } else {
-        lastTapTime = now;
-        tapSingleTimer = setTimeout(() => { toggleOverlay(); }, 220);
+        return;
       }
-    }
-    video.addEventListener("click", (e) => handleVideoTap(e.clientX));
-    ovCenter.addEventListener("click", (e) => {
-      if (e.target === centerPlay || centerPlay.contains(e.target)) return;
-      handleVideoTap(e.clientX);
+      lastTapTime = now;
+
+      // If overlay is currently HIDDEN, show it IMMEDIATELY (0ms delay!) so it never feels laggy or flashes
+      if (!playerWrap.classList.contains("show-ui")) {
+        showOverlay(true);
+        return;
+      }
+      // If overlay is already visible, wait 260ms (in case it's a double-tap) then hide smoothly
+      clearTimeout(tapSingleTimer);
+      tapSingleTimer = setTimeout(() => { toggleOverlay(); }, 260);
     });
     // Only respond to real PC mouse movement — prevents mobile touch synthetic mousemove from killing overlay!
     playerWrap.addEventListener("pointermove", (e) => {
       if (e.pointerType === "mouse") showOverlay(true);
     });
-    document.getElementById("ovBottom").addEventListener("click", (e) => {
+    ovBottomEl.addEventListener("click", (e) => {
       e.stopPropagation();
       showOverlay(true);
     });
+    ovBottomEl.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      if (playerWrap.classList.contains("show-ui")) showOverlay(true);
+    });
     settingsMenu.addEventListener("click", (e) => e.stopPropagation());
+    settingsMenu.addEventListener("pointerdown", (e) => e.stopPropagation());
+
+    // Keep overlay cleanly visible with fresh 5s timer when entering/exiting fullscreen
+    function onFsChange() {
+      showOverlay(true);
+      if (!document.fullscreenElement) {
+        try { screen.orientation?.unlock?.(); } catch {}
+      }
+    }
+    document.addEventListener("fullscreenchange", onFsChange);
+    document.addEventListener("webkitfullscreenchange", onFsChange);
 
     // --- Playback Controls ---
     function togglePlay() {
@@ -743,7 +786,12 @@
       if (document.fullscreenElement) {
         document.exitFullscreen();
       } else if (playerWrap.requestFullscreen) {
-        playerWrap.requestFullscreen().catch(() => video.webkitEnterFullscreen?.());
+        playerWrap.requestFullscreen()
+          .then(() => {
+            showOverlay(true);
+            try { screen.orientation?.lock?.("landscape").catch(() => {}); } catch {}
+          })
+          .catch(() => video.webkitEnterFullscreen?.());
       } else if (video.webkitEnterFullscreen) {
         video.webkitEnterFullscreen();
       }

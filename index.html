@@ -292,10 +292,13 @@
       <div class="controls-bar">
         <div class="now-playing">
           <div class="now-title" id="nowTitle">Pilih video dari Google Drive, URL, atau file lokal</div>
-          <span class="status-pill" id="statusPill">Siap</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <a id="btnOpenDirect" class="btn hidden" target="_blank" rel="noopener" style="text-decoration:none;padding:6px 10px;font-size:0.78rem;">↗ Buka Penuh</a>
+            <span class="status-pill" id="statusPill">Siap</span>
+          </div>
         </div>
 
-        <div class="quick-controls">
+        <div class="quick-controls" id="quickControls">
           <div class="skip-group">
             <button class="skip-btn" id="btnBack30">⏪ 30s</button>
             <button class="skip-btn" id="btnBack10">↺ -10s</button>
@@ -312,7 +315,7 @@
           </div>
         </div>
 
-        <div class="meta-line">
+        <div class="meta-line" id="metaLine">
           <span id="timeInfo">00:00 / 00:00</span>
           <span id="bufferInfo">Buffer: 0s</span>
           <span>Shortcut PC: ←/→ (±10s), Spasi (Play), F (Fullscreen) · HP: Double-tap kiri/kanan</span>
@@ -395,24 +398,36 @@
     let driveVideos = [];
     let swReady = false;
 
+    const quickControls = document.getElementById("quickControls");
+    const metaLine = document.getElementById("metaLine");
+    const btnOpenDirect = document.getElementById("btnOpenDirect");
+
     function showEmbedPlayer(fileId, title) {
       video.pause();
       video.removeAttribute("src");
       video.classList.add("hidden");
       tapLeft.classList.add("hidden");
       tapRight.classList.add("hidden");
+      quickControls.classList.add("hidden");
+      metaLine.classList.add("hidden");
+      const previewUrl = `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`;
       driveFrame.classList.remove("hidden");
-      driveFrame.src = `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`;
+      driveFrame.src = previewUrl;
+      btnOpenDirect.href = previewUrl;
+      btnOpenDirect.classList.remove("hidden");
       nowTitle.textContent = title;
-      setStatus("Streaming (Google Drive Player — Incognito Ready)");
+      setStatus("Streaming aktif");
     }
 
     function showNativePlayer() {
       driveFrame.src = "about:blank";
       driveFrame.classList.add("hidden");
+      btnOpenDirect.classList.add("hidden");
       video.classList.remove("hidden");
       tapLeft.classList.remove("hidden");
       tapRight.classList.remove("hidden");
+      quickControls.classList.remove("hidden");
+      metaLine.classList.remove("hidden");
     }
 
     document.getElementById("btnToggleEmbed").onclick = () => {

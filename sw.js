@@ -1,16 +1,12 @@
-// MuseStream Service Worker — Authorized Google Drive Byte-Range (206) Streaming Proxy
-// Injects official `Authorization: Bearer <token>` + forwards `Range` headers directly to Drive API v3.
-// Zero-copy streaming body (never downloads full file to memory/storage).
+// MuseStream Service Worker v2 — Exact 206 Content-Range Builder for Google Drive API v3
+// Fixes Chrome rejecting 206 responses when Drive CORS hides `Content-Range` from JS.
+// Uses 4 MiB bounded Range chunks -> fast startup, instant ±10s seeking, zero full download.
 
 let currentToken = null;
+const CHUNK_SIZE = 4 * 1024 * 1024; // 4 MiB per Range request
 
-self.addEventListener("install", (event) => {
-  self.skipWaiting();
-});
-
-self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
-});
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener("message", (event) => {
   const data = event.data || {};
@@ -30,38 +26,51 @@ self.addEventListener("fetch", (event) => {
 
   const fileId = decodeURIComponent(url.pathname.slice(idx + marker.length));
   const token = currentToken || url.searchParams.get("t");
-  if (!fileId || !token) {
-    event.respondWith(new Response("Missing Drive auth token", { status: 401 }));
+  const totalSize = Number(url.searchParams.get("size") || "0");
+  const mime = url.searchParams.get("mime") || "video/mp4";
+
+  if (!fileId || !token || totalSize <= 0) {
+    event.respondWith(new Response("Missing Drive auth token or file size", { status: 400 }));
     return;
   }
 
-  const headers = new Headers();
-  headers.set("Authorization", "Bearer " + token);
-  const range = event.request.headers.get("range");
-  if (range) {
-    headers.set("Range", range);
+  const rangeHdr = event.request.headers.get("range") || "bytes=0-";
+  const m = /^bytes=(\d+)-(\d*)$/i.exec(rangeHdr.trim());
+  const start = m ? Number(m[1]) : 0;
+  let end = m && m[2] ? Math.min(totalSize - 1, Number(m[2])) : Math.min(totalSize - 1, start + CHUNK_SIZE - 1);
+  if (start >= totalSize || start > end) {
+    event.respondWith(new Response(null, { status: 416, headers: { "Content-Range": `bytes */${totalSize}` } }));
+    return;
   }
 
+  const reqRange = `bytes=${start}-${end}`;
+  const expectedLen = end - start + 1;
   const driveUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&acknowledgeAbuse=true`;
 
   event.respondWith(
     fetch(driveUrl, {
       method: "GET",
-      headers,
+      headers: {
+        Authorization: "Bearer " + token,
+        Range: reqRange,
+      },
       mode: "cors",
       credentials: "omit",
     }).then((resp) => {
-      const outHeaders = new Headers();
-      for (const h of ["content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified"]) {
-        const val = resp.headers.get(h);
-        if (val) outHeaders.set(h, val);
+      if (!resp.ok && resp.status !== 206) {
+        return new Response(`Drive API HTTP ${resp.status}`, { status: resp.status });
       }
-      if (!outHeaders.has("accept-ranges")) {
-        outHeaders.set("accept-ranges", "bytes");
-      }
+      // Explicitly construct valid 206 headers so Chrome/Samsung/Via <video> accepts & seeks cleanly
+      const outHeaders = new Headers({
+        "Content-Type": mime.startsWith("video/") ? mime : "video/mp4",
+        "Accept-Ranges": "bytes",
+        "Content-Range": `bytes ${start}-${end}/${totalSize}`,
+        "Content-Length": String(expectedLen),
+        "Cache-Control": "no-store",
+      });
       return new Response(resp.body, {
-        status: resp.status,
-        statusText: resp.statusText,
+        status: 206,
+        statusText: "Partial Content",
         headers: outHeaders,
       });
     }).catch((err) => new Response("Stream proxy error: " + err, { status: 502 }))

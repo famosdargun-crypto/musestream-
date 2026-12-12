@@ -272,7 +272,7 @@
       <span class="badge">Rp0 · Byte-Range</span>
     </div>
     <div class="header-actions">
-      <button id="btnToggleEmbed" title="Ganti player (Drive / Native)">🎬 Native Player</button>
+      <button id="btnToggleEmbed" title="Ganti player (Native / Drive)">📺 Drive Player</button>
       <button id="btnConfig" title="Pengaturan Google Drive">⚙ Setup</button>
     </div>
   </header>
@@ -394,7 +394,7 @@
     let tokenClient = null;
     let currentVideoKey = null;
     let currentDriveFile = null;
-    let useDriveEmbed = true;
+    let useDriveEmbed = false;
     let driveVideos = [];
     let swReady = false;
 
@@ -691,7 +691,9 @@
         renderDriveList();
         return;
       }
-      const streamUrl = `./gdrive-stream/${encodeURIComponent(f.id)}?t=${encodeURIComponent(accessToken)}`;
+      const sz = Number(f.size || 0);
+      const mt = (f.mimeType || "video/mp4");
+      const streamUrl = `./gdrive-stream/${encodeURIComponent(f.id)}?size=${sz}&mime=${encodeURIComponent(mt)}&t=${encodeURIComponent(accessToken)}`;
       loadSource(streamUrl, f.name, "drv_" + f.id);
       renderDriveList();
     }

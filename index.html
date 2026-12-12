@@ -141,18 +141,21 @@
       position: relative;
     }
     .center-play {
-      width: 60px;
-      height: 60px;
+      width: 62px;
+      height: 62px;
       border-radius: 50%;
-      border: none;
-      background: rgba(236, 72, 153, 0.92);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       color: #fff;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 4px 18px rgba(0,0,0,0.45);
+      box-shadow: 0 4px 18px rgba(0,0,0,0.35);
       padding: 0;
     }
+    .center-play:hover { background: rgba(255, 255, 255, 0.34); }
     .center-play svg { width: 28px; height: 28px; fill: #fff; }
     .ic-btn svg { width: 20px; height: 20px; fill: #fff; display: block; }
 

@@ -108,7 +108,7 @@
       background: linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, transparent 25%, transparent 68%, rgba(0,0,0,0.78) 100%);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.85s ease-out;
+      transition: opacity 0.9s ease-out;
       z-index: 8;
     }
     .player-wrap.show-ui .overlay-ui {
@@ -636,16 +636,25 @@
       try { localStorage.setItem("ms_pos_" + key, JSON.stringify({ t: Math.floor(t), d: Math.floor(d) })); } catch {}
     }
 
-    // --- Overlay Show/Hide Responsive Behavior ---
+    // --- Overlay Show/Hide Responsive Behavior (Touch-safe: no synthetic mousemove flicker!) ---
     function showOverlay(autoHide = true) {
       playerWrap.classList.add("show-ui");
       clearTimeout(uiHideTimer);
       if (autoHide && !video.paused && settingsMenu.classList.contains("hidden")) {
-        uiHideTimer = setTimeout(() => playerWrap.classList.remove("show-ui"), 3500);
+        uiHideTimer = setTimeout(() => {
+          if (settingsMenu.classList.contains("hidden") && !video.paused) {
+            playerWrap.classList.remove("show-ui");
+          }
+        }, 4500);
       }
     }
     function toggleOverlay() {
-      if (playerWrap.classList.contains("show-ui") && !video.paused && settingsMenu.classList.contains("hidden")) {
+      if (!settingsMenu.classList.contains("hidden")) {
+        closeSettings();
+        showOverlay(true);
+        return;
+      }
+      if (playerWrap.classList.contains("show-ui") && !video.paused) {
         playerWrap.classList.remove("show-ui");
         clearTimeout(uiHideTimer);
       } else {
@@ -659,6 +668,7 @@
     function handleVideoTap(clientX) {
       if (!settingsMenu.classList.contains("hidden")) {
         closeSettings();
+        showOverlay(true);
         return;
       }
       const rect = playerWrap.getBoundingClientRect();
@@ -677,10 +687,18 @@
     }
     video.addEventListener("click", (e) => handleVideoTap(e.clientX));
     ovCenter.addEventListener("click", (e) => {
-      if (e.target === centerPlay) return;
+      if (e.target === centerPlay || centerPlay.contains(e.target)) return;
       handleVideoTap(e.clientX);
     });
-    playerWrap.addEventListener("mousemove", () => showOverlay(true));
+    // Only respond to real PC mouse movement — prevents mobile touch synthetic mousemove from killing overlay!
+    playerWrap.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "mouse") showOverlay(true);
+    });
+    document.getElementById("ovBottom").addEventListener("click", (e) => {
+      e.stopPropagation();
+      showOverlay(true);
+    });
+    settingsMenu.addEventListener("click", (e) => e.stopPropagation());
 
     // --- Playback Controls ---
     function togglePlay() {

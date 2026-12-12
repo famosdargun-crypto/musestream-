@@ -3,8 +3,8 @@
 
 let currentToken = null;
 const CHUNK_SIZE = 8 * 1024 * 1024; // 8 MiB (~40-60s of HD video per chunk)
-const MAX_CACHE_CHUNKS = 4;         // 32 MiB max RAM footprint (LRU eviction)
-const PREFETCH_AHEAD = 2;           // Always prefetch next 2 chunks (16 MiB ahead)
+const MAX_CACHE_CHUNKS = 5;         // 40 MiB max RAM footprint (LRU eviction)
+let PREFETCH_AHEAD = 2;             // Configurable: 3=Turbo(24MiB), 2=Balanced(16MiB), 0=Hemat
 
 // Map<cacheKey, { buf: ArrayBuffer, ts: number }>
 const chunkCache = new Map();
@@ -21,6 +21,8 @@ self.addEventListener("message", (event) => {
     if (event.ports && event.ports[0]) {
       event.ports[0].postMessage({ ok: true });
     }
+  } else if (data.type === "SET_PREFETCH") {
+    PREFETCH_AHEAD = Math.max(0, Math.min(3, Number(data.prefetch ?? 2)));
   }
 });
 

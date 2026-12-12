@@ -416,6 +416,10 @@
               <span>Quality</span>
               <span id="curQualityLbl" style="color:#64748b;">Original HD ▸</span>
             </div>
+            <div class="menu-row" id="openBufferMenu">
+              <span>Stream Mode</span>
+              <span id="curBufLbl" style="color:#64748b;">Balanced ▸</span>
+            </div>
             <div class="menu-row" id="openSpeedMenu">
               <span>Speed</span>
               <span id="curSpeedLbl" style="color:#64748b;">1x ▸</span>
@@ -429,21 +433,18 @@
               <span><i class="radio-dot"></i><b id="origResLbl">Original</b></span>
               <span class="q-badge">HD</span>
             </div>
-            <div class="menu-row" data-q="drive_auto">
-              <span><i class="radio-dot"></i>Auto (Adaptive)</span>
-              <span class="q-badge">SD/HD</span>
+            <div class="menu-row" data-q="drive_tab">
+              <span><i class="radio-dot"></i>360p–720p (Tab Drive)</span>
+              <span class="q-badge">↗</span>
             </div>
-            <div class="menu-row" data-q="drive_720">
-              <span><i class="radio-dot"></i>720p (Drive)</span>
-              <span class="q-badge">HD</span>
-            </div>
-            <div class="menu-row" data-q="drive_480">
-              <span><i class="radio-dot"></i>480p (Drive)</span>
-              <span class="q-badge">SD</span>
-            </div>
-            <div class="menu-row" data-q="drive_360">
-              <span><i class="radio-dot"></i>360p (Drive)</span>
-            </div>
+          </div>
+
+          <!-- Stream Buffer Mode submenu (stays 100% in clean Native Player!) -->
+          <div id="menuBuffer" class="hidden">
+            <div class="menu-head" id="backFromBuffer"><span>◂ Stream Mode</span></div>
+            <div class="menu-row" data-prefetch="3"><span><i class="radio-dot"></i>Turbo (24 MiB)</span><span class="q-badge">MAX</span></div>
+            <div class="menu-row active" data-prefetch="2"><span><i class="radio-dot"></i>Balanced (16 MiB)</span></div>
+            <div class="menu-row" data-prefetch="0"><span><i class="radio-dot"></i>Hemat Kuota</span></div>
           </div>
 
           <!-- Speed submenu -->
@@ -538,8 +539,10 @@
     const settingsMenu = document.getElementById("settingsMenu");
     const menuMain = document.getElementById("menuMain");
     const menuQuality = document.getElementById("menuQuality");
+    const menuBuffer = document.getElementById("menuBuffer");
     const menuSpeed = document.getElementById("menuSpeed");
     const curQualityLbl = document.getElementById("curQualityLbl");
+    const curBufLbl = document.getElementById("curBufLbl");
     const curSpeedLbl = document.getElementById("curSpeedLbl");
     const origResLbl = document.getElementById("origResLbl");
     const toastLeft = document.getElementById("toastLeft");
@@ -668,6 +671,17 @@
 
     // --- Playback Controls ---
     function togglePlay() {
+      // If no video is loaded yet, clicking center Play immediately starts last-played or first Drive video!
+      if (!video.src && driveVideos.length > 0) {
+        const lastId = localStorage.getItem("ms_last_id");
+        const pick = driveVideos.find((v) => v.id === lastId) || driveVideos[0];
+        playDriveFile(pick);
+        return;
+      }
+      if (!video.src) {
+        setStatus("Login Google Drive dulu untuk memutar video", true);
+        return;
+      }
       if (video.paused) video.play().catch(() => {});
       else video.pause();
     }
@@ -756,6 +770,7 @@
       ovGear.classList.remove("gear-active");
       menuMain.classList.remove("hidden");
       menuQuality.classList.add("hidden");
+      menuBuffer.classList.add("hidden");
       menuSpeed.classList.add("hidden");
     }
     ovGear.onclick = (e) => {
@@ -773,6 +788,10 @@
       e.stopPropagation();
       menuMain.classList.add("hidden"); menuQuality.classList.remove("hidden");
     };
+    document.getElementById("openBufferMenu").onclick = (e) => {
+      e.stopPropagation();
+      menuMain.classList.add("hidden"); menuBuffer.classList.remove("hidden");
+    };
     document.getElementById("openSpeedMenu").onclick = (e) => {
       e.stopPropagation();
       menuMain.classList.add("hidden"); menuSpeed.classList.remove("hidden");
@@ -781,10 +800,27 @@
       e.stopPropagation();
       menuQuality.classList.add("hidden"); menuMain.classList.remove("hidden");
     };
+    document.getElementById("backFromBuffer").onclick = (e) => {
+      e.stopPropagation();
+      menuBuffer.classList.add("hidden"); menuMain.classList.remove("hidden");
+    };
     document.getElementById("backFromSpeed").onclick = (e) => {
       e.stopPropagation();
       menuSpeed.classList.add("hidden"); menuMain.classList.remove("hidden");
     };
+
+    menuBuffer.querySelectorAll(".menu-row").forEach((row) => {
+      row.onclick = (e) => {
+        e.stopPropagation();
+        const pf = Number(row.dataset.prefetch);
+        menuBuffer.querySelectorAll(".menu-row").forEach((x) => x.classList.remove("active"));
+        row.classList.add("active");
+        curBufLbl.textContent = (pf === 3 ? "Turbo" : pf === 2 ? "Balanced" : "Hemat") + " ▸";
+        navigator.serviceWorker?.controller?.postMessage({ type: "SET_PREFETCH", prefetch: pf });
+        closeSettings();
+        showOverlay(true);
+      };
+    });
 
     menuSpeed.querySelectorAll(".menu-row").forEach((row) => {
       row.onclick = (e) => {
@@ -803,15 +839,11 @@
       row.onclick = (e) => {
         e.stopPropagation();
         const q = row.dataset.q;
-        menuQuality.querySelectorAll(".menu-row").forEach((x) => x.classList.remove("active"));
-        row.classList.add("active");
         closeSettings();
-        if (q === "native") {
-          if (currentDriveFile) playDriveFile(currentDriveFile);
-        } else if (currentDriveFile) {
-          // Adaptive multi-resolution (Auto/720p/480p/360p) via Google Drive transcoded player
-          showEmbedPlayer(currentDriveFile.id, currentDriveFile.name, q.replace("drive_", ""));
+        if (q === "drive_tab" && currentDriveFile) {
+          window.open(`https://drive.google.com/file/d/${encodeURIComponent(currentDriveFile.id)}/preview`, "_blank", "noopener");
         }
+        showOverlay(true);
       };
     });
 
@@ -932,6 +964,7 @@
     async function playDriveFile(f) {
       currentDriveFile = f;
       currentVideoKey = "drv_" + f.id;
+      try { localStorage.setItem("ms_last_id", f.id); } catch {}
       const okSw = await syncTokenToSW(accessToken);
       if (!okSw) { showEmbedPlayer(f.id, f.name, "Auto"); renderDriveList(); return; }
       const streamUrl = `./gdrive-stream/${encodeURIComponent(f.id)}?size=${Number(f.size || 0)}&mime=${encodeURIComponent(f.mimeType || "video/mp4")}&t=${encodeURIComponent(accessToken)}`;

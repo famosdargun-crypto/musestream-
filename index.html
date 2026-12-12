@@ -606,7 +606,32 @@
     document.getElementById("searchInput").oninput = renderDriveList;
     document.getElementById("btnRefreshDrive").onclick = fetchDriveVideos;
 
-    document.getElementById("btnDriveLogin").onclick = () => {
+    const btnDriveLogin = document.getElementById("btnDriveLogin");
+    function setConnectedUI(connected) {
+      if (connected) {
+        btnDriveLogin.textContent = "✅ Google Drive Terhubung";
+        btnDriveLogin.style.background = "#16a34a";
+        btnDriveLogin.style.borderColor = "#16a34a";
+      } else {
+        btnDriveLogin.textContent = "🔑 Login Google Drive";
+        btnDriveLogin.style.background = "";
+        btnDriveLogin.style.borderColor = "";
+      }
+    }
+
+    // Auto-restore token if still valid (< 55 min) so refreshing doesn't ask to login again
+    (function restoreSavedToken() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("ms_oauth_tok") || "null");
+        if (saved && saved.token && saved.exp > Date.now()) {
+          accessToken = saved.token;
+          setConnectedUI(true);
+          fetchDriveVideos();
+        }
+      } catch {}
+    })();
+
+    btnDriveLogin.onclick = () => {
       const cid = (localStorage.getItem("ms_client_id") || inputClientId.value).trim();
       if (!cid) {
         driveSetupBox.classList.remove("hidden");
@@ -622,10 +647,16 @@
         scope: DRIVE_SCOPE,
         callback: (resp) => {
           if (resp.error) {
+            setConnectedUI(false);
             setStatus("Login gagal: " + resp.error, true);
             return;
           }
           accessToken = resp.access_token;
+          try {
+            const exp = Date.now() + Math.max(60, (Number(resp.expires_in || 3500) - 60)) * 1000;
+            localStorage.setItem("ms_oauth_tok", JSON.stringify({ token: accessToken, exp }));
+          } catch {}
+          setConnectedUI(true);
           fetchDriveVideos();
         },
       });

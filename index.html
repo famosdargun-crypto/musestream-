@@ -261,6 +261,7 @@
       <span class="badge">Rp0 · Byte-Range</span>
     </div>
     <div class="header-actions">
+      <button id="btnToggleEmbed" title="Ganti player (Native / Drive Embed)">📺 Drive Player</button>
       <button id="btnConfig" title="Pengaturan Google Drive">⚙ Drive Setup</button>
     </div>
   </header>
@@ -270,6 +271,7 @@
     <section class="card">
       <div class="player-wrap" id="playerWrap">
         <video id="video" controls playsinline preload="metadata"></video>
+        <iframe id="driveFrame" class="hidden" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:100%;border:0;background:#000;"></iframe>
         <div class="tap-zone left" id="tapLeft" title="Double-tap: -10 detik"></div>
         <div class="tap-zone right" id="tapRight" title="Double-tap: +10 detik"></div>
         <div class="skip-toast left" id="toastLeft">⏪ -10s</div>
@@ -362,6 +364,9 @@
 
   <script>
     const video = document.getElementById("video");
+    const driveFrame = document.getElementById("driveFrame");
+    const tapLeft = document.getElementById("tapLeft");
+    const tapRight = document.getElementById("tapRight");
     const nowTitle = document.getElementById("nowTitle");
     const statusPill = document.getElementById("statusPill");
     const timeInfo = document.getElementById("timeInfo");
@@ -374,8 +379,39 @@
     let accessToken = null;
     let tokenClient = null;
     let currentVideoKey = null;
+    let currentDriveFile = null;
+    let useDriveEmbed = false;
     let driveVideos = [];
     let swReady = false;
+
+    function showEmbedPlayer(fileId, title) {
+      video.pause();
+      video.removeAttribute("src");
+      video.classList.add("hidden");
+      tapLeft.classList.add("hidden");
+      tapRight.classList.add("hidden");
+      driveFrame.classList.remove("hidden");
+      driveFrame.src = `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`;
+      nowTitle.textContent = title;
+      setStatus("Streaming (Google Drive Player — Incognito Ready)");
+    }
+
+    function showNativePlayer() {
+      driveFrame.src = "about:blank";
+      driveFrame.classList.add("hidden");
+      video.classList.remove("hidden");
+      tapLeft.classList.remove("hidden");
+      tapRight.classList.remove("hidden");
+    }
+
+    document.getElementById("btnToggleEmbed").onclick = () => {
+      useDriveEmbed = !useDriveEmbed;
+      document.getElementById("btnToggleEmbed").textContent = useDriveEmbed ? "🎬 Native Player" : "📺 Drive Player";
+      if (currentDriveFile) {
+        if (useDriveEmbed) showEmbedPlayer(currentDriveFile.id, currentDriveFile.name);
+        else playDriveFile(currentDriveFile);
+      }
+    };
 
     async function initServiceWorker() {
       if (!("serviceWorker" in navigator)) return false;
@@ -459,6 +495,7 @@
     }
 
     function loadSource(url, title, key) {
+      showNativePlayer();
       currentVideoKey = key || title;
       nowTitle.textContent = title;
       setStatus("Memuat stream...");
@@ -486,7 +523,14 @@
     video.addEventListener("pause", () => { btnPlayPause.textContent = "▶ Play"; });
     video.addEventListener("waiting", () => setStatus("Buffering..."));
     video.addEventListener("playing", () => setStatus("Streaming lancar"));
-    video.addEventListener("error", () => setStatus("Gagal memuat stream (cek URL/token/format)", true));
+    video.addEventListener("error", () => {
+      if (currentDriveFile && driveFrame.classList.contains("hidden")) {
+        // Automatic fallback to Google Drive Streaming Player (works in Incognito & all codecs!)
+        showEmbedPlayer(currentDriveFile.id, currentDriveFile.name);
+      } else {
+        setStatus("Gagal memuat stream (cek URL/token/format)", true);
+      }
+    });
 
     let lastSaveTs = 0;
     video.addEventListener("timeupdate", () => {
@@ -606,6 +650,26 @@
       setStatus(`${driveVideos.length} video siap di-stream`);
     }
 
+    async function playDriveFile(f) {
+      currentDriveFile = f;
+      currentVideoKey = "drv_" + f.id;
+      if (useDriveEmbed) {
+        showEmbedPlayer(f.id, f.name);
+        renderDriveList();
+        return;
+      }
+      const okSw = await syncTokenToSW(accessToken);
+      if (!okSw) {
+        // Incognito / browser without Service Worker -> automatic Google Drive Streaming Player
+        showEmbedPlayer(f.id, f.name);
+        renderDriveList();
+        return;
+      }
+      const streamUrl = `./gdrive-stream/${encodeURIComponent(f.id)}?t=${encodeURIComponent(accessToken)}`;
+      loadSource(streamUrl, f.name, "drv_" + f.id);
+      renderDriveList();
+    }
+
     function renderDriveList() {
       const list = document.getElementById("videoList");
       const term = document.getElementById("searchInput").value.trim().toLowerCase();
@@ -628,16 +692,7 @@
           </div>
           <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
         `;
-        item.onclick = async () => {
-          const okSw = await syncTokenToSW(accessToken);
-          if (!okSw) {
-            setStatus("Mengaktifkan stream engine... silakan refresh 1x lalu klik video lagi", true);
-            return;
-          }
-          const streamUrl = `./gdrive-stream/${encodeURIComponent(f.id)}?t=${encodeURIComponent(accessToken)}`;
-          loadSource(streamUrl, f.name, "drv_" + f.id);
-          renderDriveList();
-        };
+        item.onclick = () => playDriveFile(f);
         list.appendChild(item);
       }
     }

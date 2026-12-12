@@ -95,10 +95,21 @@
       background: #000;
       width: 100%;
       aspect-ratio: 16 / 9;
+      min-height: 260px;
       display: flex;
       align-items: center;
       justify-content: center;
       user-select: none;
+    }
+    @media (max-width: 640px) {
+      header { padding: 8px 10px; gap: 6px; }
+      .brand { font-size: 0.95rem; }
+      .badge { display: none; }
+      header button { padding: 6px 9px; font-size: 0.78rem; }
+      main { padding: 8px; gap: 10px; }
+      .player-wrap { aspect-ratio: 16 / 10; min-height: 280px; }
+      .skip-btn { padding: 8px 10px; min-width: 62px; font-size: 0.82rem; }
+      .play-btn { padding: 8px 12px; min-width: 78px; font-size: 0.84rem; }
     }
     video {
       width: 100%;
@@ -261,8 +272,8 @@
       <span class="badge">Rp0 · Byte-Range</span>
     </div>
     <div class="header-actions">
-      <button id="btnToggleEmbed" title="Ganti player (Native / Drive Embed)">📺 Drive Player</button>
-      <button id="btnConfig" title="Pengaturan Google Drive">⚙ Drive Setup</button>
+      <button id="btnToggleEmbed" title="Ganti player (Drive / Native)">🎬 Native Player</button>
+      <button id="btnConfig" title="Pengaturan Google Drive">⚙ Setup</button>
     </div>
   </header>
 
@@ -380,7 +391,7 @@
     let tokenClient = null;
     let currentVideoKey = null;
     let currentDriveFile = null;
-    let useDriveEmbed = false;
+    let useDriveEmbed = true;
     let driveVideos = [];
     let swReady = false;
 

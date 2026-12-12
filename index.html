@@ -108,7 +108,7 @@
       background: linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, transparent 25%, transparent 68%, rgba(0,0,0,0.78) 100%);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.22s ease;
+      transition: opacity 0.85s ease-out;
       z-index: 8;
     }
     .player-wrap.show-ui .overlay-ui {
@@ -641,7 +641,7 @@
       playerWrap.classList.add("show-ui");
       clearTimeout(uiHideTimer);
       if (autoHide && !video.paused && settingsMenu.classList.contains("hidden")) {
-        uiHideTimer = setTimeout(() => playerWrap.classList.remove("show-ui"), 2800);
+        uiHideTimer = setTimeout(() => playerWrap.classList.remove("show-ui"), 3500);
       }
     }
     function toggleOverlay() {

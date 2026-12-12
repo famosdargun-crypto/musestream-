@@ -375,6 +375,40 @@
     let tokenClient = null;
     let currentVideoKey = null;
     let driveVideos = [];
+    let swReady = false;
+
+    async function initServiceWorker() {
+      if (!("serviceWorker" in navigator)) return false;
+      try {
+        await navigator.serviceWorker.register("./sw.js");
+        await navigator.serviceWorker.ready;
+        swReady = Boolean(navigator.serviceWorker.controller);
+        if (!swReady) {
+          // Wait briefly for clients.claim() on very first visit
+          await new Promise((res) => {
+            const t = setTimeout(res, 1500);
+            navigator.serviceWorker.addEventListener("controllerchange", () => { clearTimeout(t); res(); }, { once: true });
+          });
+          swReady = Boolean(navigator.serviceWorker.controller);
+        }
+        return swReady;
+      } catch {
+        return false;
+      }
+    }
+
+    async function syncTokenToSW(tok) {
+      await initServiceWorker();
+      const ctrl = navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (!ctrl) return false;
+      return new Promise((resolve) => {
+        const ch = new MessageChannel();
+        const t = setTimeout(() => resolve(true), 800);
+        ch.port1.onmessage = () => { clearTimeout(t); resolve(true); };
+        ctrl.postMessage({ type: "SET_TOKEN", token: tok }, [ch.port2]);
+      });
+    }
+    initServiceWorker();
 
     // --- Helpers ---
     function fmtTime(sec) {
@@ -594,8 +628,13 @@
           </div>
           <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
         `;
-        item.onclick = () => {
-          const streamUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(f.id)}?alt=media&access_token=${encodeURIComponent(accessToken)}`;
+        item.onclick = async () => {
+          const okSw = await syncTokenToSW(accessToken);
+          if (!okSw) {
+            setStatus("Mengaktifkan stream engine... silakan refresh 1x lalu klik video lagi", true);
+            return;
+          }
+          const streamUrl = `./gdrive-stream/${encodeURIComponent(f.id)}?t=${encodeURIComponent(accessToken)}`;
           loadSource(streamUrl, f.name, "drv_" + f.id);
           renderDriveList();
         };

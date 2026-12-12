@@ -13,11 +13,10 @@
       --border: #262e42;
       --text: #eef2ff;
       --muted: #94a3b8;
-      --accent: #3b82f6;
-      --accent-2: #60a5fa;
+      --accent: #ec4899;
+      --accent-2: #f472b6;
+      --blue: #3b82f6;
       --ok: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -31,58 +30,42 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 12px 16px;
-      background: rgba(19, 23, 34, 0.92);
+      gap: 8px;
+      padding: 10px 14px;
+      background: rgba(19, 23, 34, 0.94);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
       z-index: 20;
       backdrop-filter: blur(8px);
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 1.05rem;
-      letter-spacing: 0.2px;
-    }
-    .badge {
-      font-size: 0.72rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(59, 130, 246, 0.18);
-      color: var(--accent-2);
-      border: 1px solid rgba(59, 130, 246, 0.35);
-    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1rem; }
     .header-actions { display: flex; gap: 8px; align-items: center; }
     button, .btn {
       background: var(--panel-2);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 0.88rem;
+      padding: 7px 11px;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+      transition: background 0.15s, transform 0.08s;
     }
-    button:hover { background: #242c40; border-color: #3a4663; }
-    button:active { transform: scale(0.97); }
-    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    button.primary:hover { background: #2563eb; }
-    button.danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    button:hover { background: #242c40; }
+    button:active { transform: scale(0.96); }
+    button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+
     main {
       max-width: 1180px;
       margin: 0 auto;
-      padding: 14px;
+      padding: 12px;
       display: grid;
       grid-template-columns: 1fr;
-      gap: 14px;
+      gap: 12px;
     }
     @media (min-width: 960px) {
-      main { grid-template-columns: 1.65fr 1fr; align-items: start; }
+      main { grid-template-columns: 1.7fr 1fr; align-items: start; }
     }
     .card {
       background: var(--panel);
@@ -90,26 +73,25 @@
       border-radius: 14px;
       overflow: hidden;
     }
+
+    /* === CUSTOM RESPONSIVE VIDEO OVERLAY PLAYER === */
     .player-wrap {
       position: relative;
       background: #000;
       width: 100%;
       aspect-ratio: 16 / 9;
-      min-height: 260px;
+      min-height: 230px;
       display: flex;
       align-items: center;
       justify-content: center;
       user-select: none;
+      overflow: hidden;
     }
-    @media (max-width: 640px) {
-      header { padding: 8px 10px; gap: 6px; }
-      .brand { font-size: 0.95rem; }
-      .badge { display: none; }
-      header button { padding: 6px 9px; font-size: 0.78rem; }
-      main { padding: 8px; gap: 10px; }
-      .player-wrap { aspect-ratio: 16 / 10; min-height: 280px; }
-      .skip-btn { padding: 8px 10px; min-width: 62px; font-size: 0.82rem; }
-      .play-btn { padding: 8px 12px; min-width: 78px; font-size: 0.84rem; }
+    .player-wrap:fullscreen, .player-wrap:-webkit-full-screen {
+      width: 100vw;
+      height: 100vh;
+      aspect-ratio: auto;
+      border-radius: 0;
     }
     video {
       width: 100%;
@@ -117,162 +99,273 @@
       background: #000;
       object-fit: contain;
     }
-    /* Double-tap zones for mobile & desktop quick skip */
-    .tap-zone {
+    .overlay-ui {
       position: absolute;
-      top: 0;
-      bottom: 52px;
-      width: 34%;
-      z-index: 5;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, transparent 25%, transparent 68%, rgba(0,0,0,0.78) 100%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 8;
+    }
+    .player-wrap.show-ui .overlay-ui {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .ov-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+    }
+    .ov-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 78%;
+    }
+    .ov-center {
+      flex: 1;
       display: flex;
       align-items: center;
       justify-content: center;
-      pointer-events: auto;
+      position: relative;
     }
-    .tap-zone.left { left: 0; }
-    .tap-zone.right { right: 0; }
+    .center-play {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(236, 72, 153, 0.92);
+      color: #fff;
+      font-size: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.45);
+      padding: 0 0 0 3px;
+    }
+    .center-play.playing { padding: 0; }
+
+    .ov-bottom {
+      padding: 8px 12px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ic-btn {
+      background: transparent;
+      border: none;
+      color: #fff;
+      padding: 6px;
+      border-radius: 8px;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 32px;
+      height: 32px;
+    }
+    .ic-btn:hover { background: rgba(255,255,255,0.16); }
+    .ic-btn.gear-active { background: var(--accent); color: #fff; }
+
+    /* Custom Seek Bar with buffer indicator */
+    .seek-wrap {
+      flex: 1;
+      position: relative;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .seek-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.25);
+      position: relative;
+      overflow: hidden;
+    }
+    .seek-buf {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      background: rgba(255,255,255,0.42);
+      width: 0%;
+    }
+    .seek-fill {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      background: var(--accent);
+      width: 0%;
+    }
+    .seek-input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .time-txt {
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    }
+
+    /* Popup Settings / Quality Menu (like Plyr) */
+    .settings-menu {
+      position: absolute;
+      right: 12px;
+      bottom: 52px;
+      width: 190px;
+      background: rgba(255, 255, 255, 0.96);
+      color: #1e293b;
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      padding: 6px 0;
+      z-index: 25;
+      font-size: 0.84rem;
+    }
+    .menu-head {
+      padding: 7px 12px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: #475569;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .menu-row {
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .menu-row:hover { background: #f1f5f9; }
+    .radio-dot {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      border: 2px solid #cbd5e1;
+      display: inline-block;
+      margin-right: 8px;
+      position: relative;
+      vertical-align: middle;
+    }
+    .menu-row.active .radio-dot {
+      border-color: var(--accent);
+      background: var(--accent);
+      box-shadow: inset 0 0 0 3px #fff;
+    }
+    .q-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: #475569;
+      color: #fff;
+    }
+
     .skip-toast {
       position: absolute;
       top: 50%;
       transform: translateY(-50%) scale(0.9);
       background: rgba(0, 0, 0, 0.72);
       color: #fff;
-      padding: 10px 16px;
+      padding: 8px 14px;
       border-radius: 999px;
       font-weight: 700;
-      font-size: 1rem;
+      font-size: 0.95rem;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.18s, transform 0.18s;
-      z-index: 10;
+      z-index: 15;
     }
-    .skip-toast.left { left: 16%; }
-    .skip-toast.right { right: 16%; }
+    .skip-toast.left { left: 14%; }
+    .skip-toast.right { right: 14%; }
     .skip-toast.show { opacity: 1; transform: translateY(-50%) scale(1); }
 
-    .controls-bar {
-      padding: 12px 14px;
+    /* Minimal Info Bar under player (NO cluttered buttons!) */
+    .info-bar {
+      padding: 10px 14px;
       display: flex;
-      flex-direction: column;
-      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
       background: var(--panel);
       border-top: 1px solid var(--border);
     }
-    .now-playing {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
     .now-title {
       font-weight: 700;
-      font-size: 0.96rem;
+      font-size: 0.92rem;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      max-width: 100%;
     }
-    .meta-line {
-      font-size: 0.78rem;
-      color: var(--muted);
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .quick-controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .skip-group { display: flex; gap: 8px; align-items: center; }
-    .skip-btn {
-      padding: 10px 14px;
-      font-size: 0.92rem;
-      min-width: 78px;
-      background: var(--panel-2);
-    }
-    .play-btn {
-      padding: 10px 18px;
-      min-width: 96px;
-      background: var(--accent);
-      border-color: var(--accent);
-    }
-    .speed-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-    .speed-btn { padding: 6px 9px; font-size: 0.8rem; }
-    .speed-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .status-pill { font-size: 0.76rem; color: var(--ok); white-space: nowrap; }
+    .status-pill.err { color: #fca5a5; }
 
-    .panel-pad { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-    .tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      border-bottom: 1px solid var(--border);
-    }
+    /* Library Panel */
+    .panel-pad { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); }
     .tab {
-      padding: 11px;
+      padding: 10px;
       text-align: center;
       font-weight: 700;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       color: var(--muted);
       background: transparent;
       border: none;
       border-radius: 0;
       border-bottom: 2px solid transparent;
     }
-    .tab.active { color: var(--accent-2); border-bottom-color: var(--accent); background: rgba(59,130,246,0.06); }
-
+    .tab.active { color: var(--accent-2); border-bottom-color: var(--accent); background: rgba(236,72,153,0.06); }
     input[type="text"], input[type="url"] {
       width: 100%;
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.88rem;
+      padding: 9px 12px;
+      font-size: 0.86rem;
       outline: none;
     }
     input:focus { border-color: var(--accent); }
     .row { display: flex; gap: 8px; }
-    .video-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      max-height: 520px;
-      overflow-y: auto;
-    }
+    .video-list { display: flex; flex-direction: column; gap: 8px; max-height: 520px; overflow-y: auto; }
     .video-item {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
+      display: flex; flex-direction: column; gap: 5px;
       padding: 10px 12px;
       background: var(--panel-2);
       border: 1px solid var(--border);
       border-radius: 10px;
       cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
     }
-    .video-item:hover { border-color: var(--accent); background: #20283b; }
-    .video-item.active { border-color: var(--accent-2); background: rgba(59, 130, 246, 0.14); }
-    .v-name { font-size: 0.88rem; font-weight: 600; word-break: break-word; }
-    .v-meta { font-size: 0.75rem; color: var(--muted); display: flex; justify-content: space-between; }
+    .video-item:hover { border-color: var(--accent); }
+    .video-item.active { border-color: var(--accent-2); background: rgba(236,72,153,0.12); }
+    .v-name { font-size: 0.86rem; font-weight: 600; word-break: break-word; }
+    .v-meta { font-size: 0.74rem; color: var(--muted); display: flex; justify-content: space-between; }
     .prog-track { height: 4px; background: #0f131d; border-radius: 99px; overflow: hidden; }
     .prog-fill { height: 100%; background: var(--accent); width: 0%; }
     .hint { font-size: 0.78rem; color: var(--muted); line-height: 1.45; }
-    .status-pill { font-size: 0.78rem; color: var(--ok); }
-    .status-pill.err { color: #fca5a5; }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">
-      <span>▶ MuseStream</span>
-      <span class="badge">Rp0 · Byte-Range</span>
-    </div>
+    <div class="brand"><span>▶ MuseStream</span></div>
     <div class="header-actions">
-      <button id="btnToggleEmbed" title="Ganti player (Native / Drive)">📺 Drive Player</button>
       <button id="btnConfig" title="Pengaturan Google Drive">⚙ Setup</button>
     </div>
   </header>
@@ -280,65 +373,117 @@
   <main>
     <!-- PLAYER COLUMN -->
     <section class="card">
-      <div class="player-wrap" id="playerWrap">
-        <video id="video" controls playsinline preload="metadata"></video>
+      <div class="player-wrap show-ui" id="playerWrap">
+        <video id="video" playsinline preload="metadata"></video>
         <iframe id="driveFrame" class="hidden" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:100%;border:0;background:#000;"></iframe>
-        <div class="tap-zone left" id="tapLeft" title="Double-tap: -10 detik"></div>
-        <div class="tap-zone right" id="tapRight" title="Double-tap: +10 detik"></div>
+
+        <!-- Custom Responsive Overlay UI (shows on tap/click, auto-hides while playing) -->
+        <div class="overlay-ui" id="overlayUi">
+          <div class="ov-top">
+            <span class="ov-title" id="ovTitle">MuseStream</span>
+            <span id="ovBuf" style="font-size:0.75rem;color:#cbd5e1;"></span>
+          </div>
+
+          <div class="ov-center" id="ovCenter">
+            <button class="center-play" id="centerPlay" aria-label="Play/Pause">▶</button>
+          </div>
+
+          <div class="ov-bottom" id="ovBottom">
+            <button class="ic-btn" id="ovBack10" title="-10 detik">⏪</button>
+            <button class="ic-btn" id="ovPlay" title="Play/Pause">▶</button>
+            <button class="ic-btn" id="ovFwd10" title="+10 detik">⏩</button>
+
+            <div class="seek-wrap">
+              <div class="seek-track">
+                <div class="seek-buf" id="seekBuf"></div>
+                <div class="seek-fill" id="seekFill"></div>
+              </div>
+              <input type="range" class="seek-input" id="seekInput" min="0" max="1000" value="0" />
+            </div>
+
+            <span class="time-txt" id="timeTxt">00:00 / 00:00</span>
+            <button class="ic-btn" id="ovMute" title="Mute">🔊</button>
+            <button class="ic-btn" id="ovGear" title="Quality & Speed">⚙</button>
+            <button class="ic-btn" id="ovFs" title="Fullscreen">⛶</button>
+          </div>
+        </div>
+
+        <!-- Quality & Speed Popup Menu -->
+        <div class="settings-menu hidden" id="settingsMenu">
+          <!-- Main menu -->
+          <div id="menuMain">
+            <div class="menu-row" id="openQualityMenu">
+              <span>Quality</span>
+              <span id="curQualityLbl" style="color:#64748b;">Original HD ▸</span>
+            </div>
+            <div class="menu-row" id="openSpeedMenu">
+              <span>Speed</span>
+              <span id="curSpeedLbl" style="color:#64748b;">1x ▸</span>
+            </div>
+          </div>
+
+          <!-- Quality submenu -->
+          <div id="menuQuality" class="hidden">
+            <div class="menu-head" id="backFromQuality"><span>◂ Quality</span></div>
+            <div class="menu-row active" data-q="native">
+              <span><i class="radio-dot"></i><b id="origResLbl">Original</b></span>
+              <span class="q-badge">HD</span>
+            </div>
+            <div class="menu-row" data-q="drive_auto">
+              <span><i class="radio-dot"></i>Auto (Adaptive)</span>
+              <span class="q-badge">SD/HD</span>
+            </div>
+            <div class="menu-row" data-q="drive_720">
+              <span><i class="radio-dot"></i>720p (Drive)</span>
+              <span class="q-badge">HD</span>
+            </div>
+            <div class="menu-row" data-q="drive_480">
+              <span><i class="radio-dot"></i>480p (Drive)</span>
+              <span class="q-badge">SD</span>
+            </div>
+            <div class="menu-row" data-q="drive_360">
+              <span><i class="radio-dot"></i>360p (Drive)</span>
+            </div>
+          </div>
+
+          <!-- Speed submenu -->
+          <div id="menuSpeed" class="hidden">
+            <div class="menu-head" id="backFromSpeed"><span>◂ Speed</span></div>
+            <div class="menu-row" data-rate="0.75"><span><i class="radio-dot"></i>0.75x</span></div>
+            <div class="menu-row active" data-rate="1"><span><i class="radio-dot"></i>1x (Normal)</span></div>
+            <div class="menu-row" data-rate="1.25"><span><i class="radio-dot"></i>1.25x</span></div>
+            <div class="menu-row" data-rate="1.5"><span><i class="radio-dot"></i>1.5x</span></div>
+            <div class="menu-row" data-rate="2"><span><i class="radio-dot"></i>2x</span></div>
+          </div>
+        </div>
+
         <div class="skip-toast left" id="toastLeft">⏪ -10s</div>
         <div class="skip-toast right" id="toastRight">+10s ⏩</div>
       </div>
 
-      <div class="controls-bar">
-        <div class="now-playing">
-          <div class="now-title" id="nowTitle">Pilih video dari Google Drive, URL, atau file lokal</div>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <a id="btnOpenDirect" class="btn hidden" target="_blank" rel="noopener" style="text-decoration:none;padding:6px 10px;font-size:0.78rem;">↗ Buka Penuh</a>
-            <span class="status-pill" id="statusPill">Siap</span>
-          </div>
-        </div>
-
-        <div class="quick-controls" id="quickControls">
-          <div class="skip-group">
-            <button class="skip-btn" id="btnBack30">⏪ 30s</button>
-            <button class="skip-btn" id="btnBack10">↺ -10s</button>
-            <button class="play-btn" id="btnPlayPause">▶ Play</button>
-            <button class="skip-btn" id="btnFwd10">+10s ↻</button>
-            <button class="skip-btn" id="btnFwd30">30s ⏩</button>
-          </div>
-          <div class="speed-group" id="speedGroup">
-            <button class="speed-btn" data-rate="0.75">0.75x</button>
-            <button class="speed-btn active" data-rate="1">1x</button>
-            <button class="speed-btn" data-rate="1.25">1.25x</button>
-            <button class="speed-btn" data-rate="1.5">1.5x</button>
-            <button class="speed-btn" data-rate="2">2x</button>
-          </div>
-        </div>
-
-        <div class="meta-line" id="metaLine">
-          <span id="timeInfo">00:00 / 00:00</span>
-          <span id="bufferInfo">Buffer: 0s</span>
-          <span>Shortcut PC: ←/→ (±10s), Spasi (Play), F (Fullscreen) · HP: Double-tap kiri/kanan</span>
+      <!-- Minimal 1-line title & status bar -->
+      <div class="info-bar">
+        <div class="now-title" id="nowTitle">Pilih video untuk mulai streaming</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="btnBackNative" class="hidden" style="padding:4px 9px;font-size:0.75rem;">🎬 Kembali Original HD</button>
+          <span class="status-pill" id="statusPill">Siap</span>
         </div>
       </div>
     </section>
 
-    <!-- LIBRARY / SOURCE COLUMN -->
+    <!-- LIBRARY COLUMN -->
     <section class="card">
       <div class="tabs">
         <button class="tab active" id="tabDrive">Google Drive (5 TB)</button>
         <button class="tab" id="tabDirect">URL / File Lokal</button>
       </div>
 
-      <!-- TAB 1: GOOGLE DRIVE -->
       <div class="panel-pad" id="paneDrive">
         <div id="driveSetupBox" class="panel-pad" style="padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:10px;">
-          <div class="hint">
-            Masukkan <b>Google OAuth Client ID</b> (gratis, sekali saja — tersimpan di browser ini) & nama folder Drive (default: <code>MuseVideos</code>).
-          </div>
+          <div class="hint">Google OAuth Client ID & nama folder Drive (default: <code>MuseVideos</code>).</div>
           <input type="text" id="inputClientId" placeholder="xxxx.apps.googleusercontent.com" />
           <div class="row">
-            <input type="text" id="inputFolder" value="MuseVideos" placeholder="Nama folder (kosongkan = semua video)" />
+            <input type="text" id="inputFolder" value="MuseVideos" placeholder="Nama folder" />
             <button class="primary" id="btnSaveConfig">Simpan</button>
           </div>
         </div>
@@ -350,115 +495,82 @@
 
         <input type="text" id="searchInput" placeholder="Cari judul video..." />
         <div class="video-list" id="videoList">
-          <div class="hint">Belum login Google Drive. Klik <b>Login Google Drive</b> di atas, atau pakai tab <b>URL / File Lokal</b> untuk langsung uji streaming.</div>
+          <div class="hint">Klik <b>Login Google Drive</b> di atas untuk melihat daftar video kamu.</div>
         </div>
       </div>
 
-      <!-- TAB 2: DIRECT URL / LOCAL FILE -->
       <div class="panel-pad hidden" id="paneDirect">
-        <div class="hint">Putar langsung dari URL MP4/WebM (HTTP Range) atau file lokal di PC/HP tanpa upload ke mana pun:</div>
         <div class="row">
           <input type="url" id="directUrl" placeholder="https://.../video.mp4" />
           <button class="primary" id="btnLoadUrl">Putar</button>
         </div>
         <div class="row">
-          <button id="btnTestSample" style="flex:1">🎬 Uji Sample MP4 (Streaming)</button>
+          <button id="btnTestSample" style="flex:1">🎬 Sample MP4</button>
           <label class="btn" style="flex:1;text-align:center;">
-            📁 Buka File Lokal
+            📁 File Lokal
             <input type="file" id="localFileInput" accept="video/*" style="display:none" />
           </label>
-        </div>
-        <div id="localServerListWrap" class="hidden">
-          <div class="hint" style="margin-bottom:6px;"><b>Koleksi Folder Lokal (serve_local.py):</b></div>
-          <div class="video-list" id="localVideoList"></div>
         </div>
       </div>
     </section>
   </main>
 
   <script>
+    const playerWrap = document.getElementById("playerWrap");
     const video = document.getElementById("video");
     const driveFrame = document.getElementById("driveFrame");
-    const tapLeft = document.getElementById("tapLeft");
-    const tapRight = document.getElementById("tapRight");
+    const overlayUi = document.getElementById("overlayUi");
+    const ovCenter = document.getElementById("ovCenter");
+    const ovTitle = document.getElementById("ovTitle");
+    const ovBuf = document.getElementById("ovBuf");
+    const centerPlay = document.getElementById("centerPlay");
+    const ovPlay = document.getElementById("ovPlay");
+    const ovMute = document.getElementById("ovMute");
+    const ovGear = document.getElementById("ovGear");
+    const ovFs = document.getElementById("ovFs");
+    const seekInput = document.getElementById("seekInput");
+    const seekFill = document.getElementById("seekFill");
+    const seekBuf = document.getElementById("seekBuf");
+    const timeTxt = document.getElementById("timeTxt");
     const nowTitle = document.getElementById("nowTitle");
     const statusPill = document.getElementById("statusPill");
-    const timeInfo = document.getElementById("timeInfo");
-    const bufferInfo = document.getElementById("bufferInfo");
-    const btnPlayPause = document.getElementById("btnPlayPause");
+    const btnBackNative = document.getElementById("btnBackNative");
+    const settingsMenu = document.getElementById("settingsMenu");
+    const menuMain = document.getElementById("menuMain");
+    const menuQuality = document.getElementById("menuQuality");
+    const menuSpeed = document.getElementById("menuSpeed");
+    const curQualityLbl = document.getElementById("curQualityLbl");
+    const curSpeedLbl = document.getElementById("curSpeedLbl");
+    const origResLbl = document.getElementById("origResLbl");
     const toastLeft = document.getElementById("toastLeft");
     const toastRight = document.getElementById("toastRight");
 
     const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.readonly";
+    const DEFAULT_CLIENT_ID = "174831300773-tt3jvdkvaefslg9he7msaq6h4758r5d3.apps.googleusercontent.com";
+    const VIDEO_EXT_RE = /\.(mp4|mkv|webm|mov|m4v|avi|flv|wmv|ts|m2ts|mts|3gp|3g2|ogv|mpg|mpeg|vob|rmvb|f4v|asf)$/i;
+
     let accessToken = null;
     let tokenClient = null;
     let currentVideoKey = null;
     let currentDriveFile = null;
-    let useDriveEmbed = false;
     let driveVideos = [];
-    let swReady = false;
+    let uiHideTimer = null;
 
-    const quickControls = document.getElementById("quickControls");
-    const metaLine = document.getElementById("metaLine");
-    const btnOpenDirect = document.getElementById("btnOpenDirect");
-
-    function showEmbedPlayer(fileId, title) {
-      video.pause();
-      video.removeAttribute("src");
-      video.classList.add("hidden");
-      tapLeft.classList.add("hidden");
-      tapRight.classList.add("hidden");
-      quickControls.classList.add("hidden");
-      metaLine.classList.add("hidden");
-      const previewUrl = `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`;
-      driveFrame.classList.remove("hidden");
-      driveFrame.src = previewUrl;
-      btnOpenDirect.href = previewUrl;
-      btnOpenDirect.classList.remove("hidden");
-      nowTitle.textContent = title;
-      setStatus("Streaming aktif");
-    }
-
-    function showNativePlayer() {
-      driveFrame.src = "about:blank";
-      driveFrame.classList.add("hidden");
-      btnOpenDirect.classList.add("hidden");
-      video.classList.remove("hidden");
-      tapLeft.classList.remove("hidden");
-      tapRight.classList.remove("hidden");
-      quickControls.classList.remove("hidden");
-      metaLine.classList.remove("hidden");
-    }
-
-    document.getElementById("btnToggleEmbed").onclick = () => {
-      useDriveEmbed = !useDriveEmbed;
-      document.getElementById("btnToggleEmbed").textContent = useDriveEmbed ? "🎬 Native Player" : "📺 Drive Player";
-      if (currentDriveFile) {
-        if (useDriveEmbed) showEmbedPlayer(currentDriveFile.id, currentDriveFile.name);
-        else playDriveFile(currentDriveFile);
-      }
-    };
-
+    // --- Service Worker (Byte-Range 206) ---
     async function initServiceWorker() {
       if (!("serviceWorker" in navigator)) return false;
       try {
         await navigator.serviceWorker.register("./sw.js");
         await navigator.serviceWorker.ready;
-        swReady = Boolean(navigator.serviceWorker.controller);
-        if (!swReady) {
-          // Wait briefly for clients.claim() on very first visit
+        if (!navigator.serviceWorker.controller) {
           await new Promise((res) => {
             const t = setTimeout(res, 1500);
             navigator.serviceWorker.addEventListener("controllerchange", () => { clearTimeout(t); res(); }, { once: true });
           });
-          swReady = Boolean(navigator.serviceWorker.controller);
         }
-        return swReady;
-      } catch {
-        return false;
-      }
+        return Boolean(navigator.serviceWorker.controller);
+      } catch { return false; }
     }
-
     async function syncTokenToSW(tok) {
       await initServiceWorker();
       const ctrl = navigator.serviceWorker && navigator.serviceWorker.controller;
@@ -500,30 +612,239 @@
       clearTimeout(el._t);
       el._t = setTimeout(() => el.classList.remove("show"), 550);
     }
-
-    // --- Resume position storage ---
     function getSavedPos(key) {
       try { return JSON.parse(localStorage.getItem("ms_pos_" + key) || "null"); } catch { return null; }
     }
-    function savePos(key, currentTime, duration) {
-      if (!key || !isFinite(currentTime) || !isFinite(duration) || duration < 10) return;
-      try {
-        localStorage.setItem("ms_pos_" + key, JSON.stringify({ t: Math.floor(currentTime), d: Math.floor(duration) }));
-      } catch {}
+    function savePos(key, t, d) {
+      if (!key || !isFinite(t) || !isFinite(d) || d < 10) return;
+      try { localStorage.setItem("ms_pos_" + key, JSON.stringify({ t: Math.floor(t), d: Math.floor(d) })); } catch {}
     }
 
-    // --- Playback & ±10s Skip ---
+    // --- Overlay Show/Hide Responsive Behavior ---
+    function showOverlay(autoHide = true) {
+      playerWrap.classList.add("show-ui");
+      clearTimeout(uiHideTimer);
+      if (autoHide && !video.paused && settingsMenu.classList.contains("hidden")) {
+        uiHideTimer = setTimeout(() => playerWrap.classList.remove("show-ui"), 2800);
+      }
+    }
+    function toggleOverlay() {
+      if (playerWrap.classList.contains("show-ui") && !video.paused && settingsMenu.classList.contains("hidden")) {
+        playerWrap.classList.remove("show-ui");
+        clearTimeout(uiHideTimer);
+      } else {
+        showOverlay(true);
+      }
+    }
+
+    // Tap / double-tap handler on video center area
+    let lastTapTime = 0;
+    let tapSingleTimer = null;
+    function handleVideoTap(clientX) {
+      if (!settingsMenu.classList.contains("hidden")) {
+        closeSettings();
+        return;
+      }
+      const rect = playerWrap.getBoundingClientRect();
+      const relX = (clientX - rect.left) / rect.width;
+      const now = Date.now();
+      if (now - lastTapTime < 300) {
+        clearTimeout(tapSingleTimer);
+        lastTapTime = 0;
+        if (relX < 0.35) seekBy(-10);
+        else if (relX > 0.65) seekBy(10);
+        else togglePlay();
+      } else {
+        lastTapTime = now;
+        tapSingleTimer = setTimeout(() => { toggleOverlay(); }, 220);
+      }
+    }
+    video.addEventListener("click", (e) => handleVideoTap(e.clientX));
+    ovCenter.addEventListener("click", (e) => {
+      if (e.target === centerPlay) return;
+      handleVideoTap(e.clientX);
+    });
+    playerWrap.addEventListener("mousemove", () => showOverlay(true));
+
+    // --- Playback Controls ---
+    function togglePlay() {
+      if (video.paused) video.play().catch(() => {});
+      else video.pause();
+    }
     function seekBy(delta) {
       if (!isFinite(video.duration)) return;
-      const target = Math.max(0, Math.min(video.duration, video.currentTime + delta));
-      video.currentTime = target;
+      video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + delta));
       showToast(delta < 0 ? "left" : "right", delta < 0 ? `⏪ ${delta}s` : `+${delta}s ⏩`);
+      showOverlay(true);
     }
+
+    centerPlay.onclick = (e) => { e.stopPropagation(); togglePlay(); };
+    ovPlay.onclick = (e) => { e.stopPropagation(); togglePlay(); };
+    document.getElementById("ovBack10").onclick = (e) => { e.stopPropagation(); seekBy(-10); };
+    document.getElementById("ovFwd10").onclick = (e) => { e.stopPropagation(); seekBy(10); };
+    ovMute.onclick = (e) => {
+      e.stopPropagation();
+      video.muted = !video.muted;
+      ovMute.textContent = video.muted ? "🔇" : "🔊";
+      showOverlay(true);
+    };
+    ovFs.onclick = (e) => {
+      e.stopPropagation();
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+      } else if (playerWrap.requestFullscreen) {
+        playerWrap.requestFullscreen().catch(() => video.webkitEnterFullscreen?.());
+      } else if (video.webkitEnterFullscreen) {
+        video.webkitEnterFullscreen();
+      }
+    };
+
+    seekInput.addEventListener("input", (e) => {
+      e.stopPropagation();
+      if (!isFinite(video.duration)) return;
+      const pct = Number(seekInput.value) / 1000;
+      video.currentTime = pct * video.duration;
+      seekFill.style.width = (pct * 100) + "%";
+      showOverlay(true);
+    });
+
+    video.addEventListener("play", () => {
+      centerPlay.textContent = "⏸"; centerPlay.classList.add("playing");
+      ovPlay.textContent = "⏸";
+      setStatus("Streaming lancar");
+      showOverlay(true);
+    });
+    video.addEventListener("pause", () => {
+      centerPlay.textContent = "▶"; centerPlay.classList.remove("playing");
+      ovPlay.textContent = "▶";
+      showOverlay(false);
+    });
+    video.addEventListener("waiting", () => setStatus("Buffering..."));
+    video.addEventListener("playing", () => setStatus("Streaming lancar"));
+    video.addEventListener("loadedmetadata", () => {
+      const h = video.videoHeight || 0;
+      const resTxt = h >= 1080 ? "1080p" : h >= 720 ? "720p" : h >= 480 ? "480p" : (h > 0 ? h + "p" : "Original");
+      origResLbl.textContent = `Original (${resTxt})`;
+      curQualityLbl.textContent = `${resTxt} HD ▸`;
+    });
+
+    let lastSaveTs = 0;
+    video.addEventListener("timeupdate", () => {
+      const cur = video.currentTime || 0;
+      const dur = video.duration || 0;
+      timeTxt.textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
+      if (dur > 0) {
+        const pct = (cur / dur) * 100;
+        seekFill.style.width = pct + "%";
+        seekInput.value = Math.round(pct * 10);
+      }
+      if (video.buffered.length > 0 && dur > 0) {
+        const end = video.buffered.end(video.buffered.length - 1);
+        seekBuf.style.width = Math.min(100, (end / dur) * 100) + "%";
+        ovBuf.textContent = `Buf +${Math.max(0, end - cur).toFixed(0)}s`;
+      }
+      const now = Date.now();
+      if (now - lastSaveTs > 3000) {
+        lastSaveTs = now;
+        savePos(currentVideoKey, cur, dur);
+      }
+    });
+
+    // --- Settings / Quality & Speed Menu ---
+    function closeSettings() {
+      settingsMenu.classList.add("hidden");
+      ovGear.classList.remove("gear-active");
+      menuMain.classList.remove("hidden");
+      menuQuality.classList.add("hidden");
+      menuSpeed.classList.add("hidden");
+    }
+    ovGear.onclick = (e) => {
+      e.stopPropagation();
+      if (settingsMenu.classList.contains("hidden")) {
+        settingsMenu.classList.remove("hidden");
+        ovGear.classList.add("gear-active");
+        clearTimeout(uiHideTimer);
+      } else {
+        closeSettings();
+        showOverlay(true);
+      }
+    };
+    document.getElementById("openQualityMenu").onclick = (e) => {
+      e.stopPropagation();
+      menuMain.classList.add("hidden"); menuQuality.classList.remove("hidden");
+    };
+    document.getElementById("openSpeedMenu").onclick = (e) => {
+      e.stopPropagation();
+      menuMain.classList.add("hidden"); menuSpeed.classList.remove("hidden");
+    };
+    document.getElementById("backFromQuality").onclick = (e) => {
+      e.stopPropagation();
+      menuQuality.classList.add("hidden"); menuMain.classList.remove("hidden");
+    };
+    document.getElementById("backFromSpeed").onclick = (e) => {
+      e.stopPropagation();
+      menuSpeed.classList.add("hidden"); menuMain.classList.remove("hidden");
+    };
+
+    menuSpeed.querySelectorAll(".menu-row").forEach((row) => {
+      row.onclick = (e) => {
+        e.stopPropagation();
+        const r = parseFloat(row.dataset.rate);
+        video.playbackRate = r;
+        menuSpeed.querySelectorAll(".menu-row").forEach((x) => x.classList.remove("active"));
+        row.classList.add("active");
+        curSpeedLbl.textContent = r + "x ▸";
+        closeSettings();
+        showOverlay(true);
+      };
+    });
+
+    menuQuality.querySelectorAll(".menu-row").forEach((row) => {
+      row.onclick = (e) => {
+        e.stopPropagation();
+        const q = row.dataset.q;
+        menuQuality.querySelectorAll(".menu-row").forEach((x) => x.classList.remove("active"));
+        row.classList.add("active");
+        closeSettings();
+        if (q === "native") {
+          if (currentDriveFile) playDriveFile(currentDriveFile);
+        } else if (currentDriveFile) {
+          // Adaptive multi-resolution (Auto/720p/480p/360p) via Google Drive transcoded player
+          showEmbedPlayer(currentDriveFile.id, currentDriveFile.name, q.replace("drive_", ""));
+        }
+      };
+    });
+
+    function showEmbedPlayer(fileId, title, qLabel = "Auto") {
+      video.pause();
+      video.removeAttribute("src");
+      video.classList.add("hidden");
+      overlayUi.classList.add("hidden");
+      driveFrame.classList.remove("hidden");
+      driveFrame.src = `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`;
+      btnBackNative.classList.remove("hidden");
+      nowTitle.textContent = title;
+      setStatus(`Drive Adaptive (${qLabel})`);
+    }
+    function showNativePlayer() {
+      driveFrame.src = "about:blank";
+      driveFrame.classList.add("hidden");
+      btnBackNative.classList.add("hidden");
+      video.classList.remove("hidden");
+      overlayUi.classList.remove("hidden");
+    }
+    btnBackNative.onclick = () => {
+      if (currentDriveFile) {
+        menuQuality.querySelectorAll(".menu-row").forEach((x) => x.classList.toggle("active", x.dataset.q === "native"));
+        playDriveFile(currentDriveFile);
+      }
+    };
 
     function loadSource(url, title, key) {
       showNativePlayer();
       currentVideoKey = key || title;
       nowTitle.textContent = title;
+      ovTitle.textContent = title;
       setStatus("Memuat stream...");
       video.src = url;
       video.load();
@@ -531,73 +852,20 @@
       video.onloadedmetadata = () => {
         if (saved && saved.t > 5 && saved.t < video.duration - 10) {
           video.currentTime = saved.t;
-          setStatus(`Lanjut dari ${fmtTime(saved.t)}`);
+          setStatus(`Lanjut ${fmtTime(saved.t)}`);
         } else {
-          setStatus("Streaming aktif");
+          setStatus("Streaming lancar");
         }
         video.play().catch(() => {});
       };
     }
 
-    document.getElementById("btnBack30").onclick = () => seekBy(-30);
-    document.getElementById("btnBack10").onclick = () => seekBy(-10);
-    document.getElementById("btnFwd10").onclick = () => seekBy(10);
-    document.getElementById("btnFwd30").onclick = () => seekBy(30);
-    btnPlayPause.onclick = () => (video.paused ? video.play() : video.pause());
-
-    video.addEventListener("play", () => { btnPlayPause.textContent = "⏸ Pause"; setStatus("Memutar"); });
-    video.addEventListener("pause", () => { btnPlayPause.textContent = "▶ Play"; });
-    video.addEventListener("waiting", () => setStatus("Buffering..."));
-    video.addEventListener("playing", () => setStatus("Streaming lancar"));
     video.addEventListener("error", () => {
       if (currentDriveFile && driveFrame.classList.contains("hidden")) {
-        // Automatic fallback to Google Drive Streaming Player (works in Incognito & all codecs!)
-        showEmbedPlayer(currentDriveFile.id, currentDriveFile.name);
+        showEmbedPlayer(currentDriveFile.id, currentDriveFile.name, "Fallback");
       } else {
-        setStatus("Gagal memuat stream (cek URL/token/format)", true);
+        setStatus("Gagal memuat stream", true);
       }
-    });
-
-    let lastSaveTs = 0;
-    video.addEventListener("timeupdate", () => {
-      timeInfo.textContent = `${fmtTime(video.currentTime)} / ${fmtTime(video.duration)}`;
-      if (video.buffered.length > 0) {
-        const end = video.buffered.end(video.buffered.length - 1);
-        const ahead = Math.max(0, end - video.currentTime);
-        bufferInfo.textContent = `Buffer: +${ahead.toFixed(0)}s`;
-      }
-      const now = Date.now();
-      if (now - lastSaveTs > 3000) {
-        lastSaveTs = now;
-        savePos(currentVideoKey, video.currentTime, video.duration);
-      }
-    });
-
-    // Double-tap left/right for mobile ±10s skip
-    function bindDoubleTap(el, delta) {
-      let lastTap = 0;
-      el.addEventListener("touchend", (e) => {
-        const now = Date.now();
-        if (now - lastTap < 320) {
-          e.preventDefault();
-          seekBy(delta);
-          lastTap = 0;
-        } else {
-          lastTap = now;
-        }
-      });
-      el.addEventListener("dblclick", () => seekBy(delta));
-    }
-    bindDoubleTap(document.getElementById("tapLeft"), -10);
-    bindDoubleTap(document.getElementById("tapRight"), 10);
-
-    // Playback speed buttons
-    document.querySelectorAll(".speed-btn").forEach((btn) => {
-      btn.onclick = () => {
-        video.playbackRate = parseFloat(btn.dataset.rate);
-        document.querySelectorAll(".speed-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-      };
     });
 
     // Keyboard shortcuts (PC)
@@ -605,33 +873,22 @@
       if (["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
       if (e.key === "ArrowLeft") { e.preventDefault(); seekBy(-10); }
       else if (e.key === "ArrowRight") { e.preventDefault(); seekBy(10); }
-      else if (e.key === " ") { e.preventDefault(); video.paused ? video.play() : video.pause(); }
-      else if (e.key.toLowerCase() === "f") {
-        if (document.fullscreenElement) document.exitFullscreen();
-        else video.requestFullscreen?.();
-      } else if (e.key.toLowerCase() === "m") { video.muted = !video.muted; }
+      else if (e.key === " ") { e.preventDefault(); togglePlay(); }
+      else if (e.key.toLowerCase() === "f") { ovFs.click(); }
+      else if (e.key.toLowerCase() === "m") { ovMute.click(); }
     });
 
-    // --- Tabs ---
+    // --- Tabs & Drive OAuth ---
     const tabDrive = document.getElementById("tabDrive");
     const tabDirect = document.getElementById("tabDirect");
     const paneDrive = document.getElementById("paneDrive");
     const paneDirect = document.getElementById("paneDirect");
-    tabDrive.onclick = () => {
-      tabDrive.classList.add("active"); tabDirect.classList.remove("active");
-      paneDrive.classList.remove("hidden"); paneDirect.classList.add("hidden");
-    };
-    tabDirect.onclick = () => {
-      tabDirect.classList.add("active"); tabDrive.classList.remove("active");
-      paneDirect.classList.remove("hidden"); paneDrive.classList.add("hidden");
-    };
+    tabDrive.onclick = () => { tabDrive.classList.add("active"); tabDirect.classList.remove("active"); paneDrive.classList.remove("hidden"); paneDirect.classList.add("hidden"); };
+    tabDirect.onclick = () => { tabDirect.classList.add("active"); tabDrive.classList.remove("active"); paneDirect.classList.remove("hidden"); paneDrive.classList.add("hidden"); };
 
-    // --- Google Drive OAuth & Listing ---
-    const DEFAULT_CLIENT_ID = "174831300773-tt3jvdkvaefslg9he7msaq6h4758r5d3.apps.googleusercontent.com";
     const inputClientId = document.getElementById("inputClientId");
     const inputFolder = document.getElementById("inputFolder");
     const driveSetupBox = document.getElementById("driveSetupBox");
-
     inputClientId.value = localStorage.getItem("ms_client_id") || DEFAULT_CLIENT_ID;
     inputFolder.value = localStorage.getItem("ms_folder") || "MuseVideos";
     if (inputClientId.value) driveSetupBox.classList.add("hidden");
@@ -641,59 +898,43 @@
       localStorage.setItem("ms_client_id", inputClientId.value.trim());
       localStorage.setItem("ms_folder", inputFolder.value.trim());
       driveSetupBox.classList.add("hidden");
-      setStatus("Pengaturan Drive disimpan");
+      setStatus("Pengaturan disimpan");
     };
 
-    const VIDEO_EXT_RE = /\.(mp4|mkv|webm|mov|m4v|avi|flv|wmv|ts|m2ts|mts|3gp|3g2|ogv|mpg|mpeg|vob|rmvb|f4v|asf)$/i;
+    const btnDriveLogin = document.getElementById("btnDriveLogin");
+    function setConnectedUI(ok) {
+      btnDriveLogin.textContent = ok ? "✅ Google Drive Terhubung" : "🔑 Login Google Drive";
+      btnDriveLogin.style.background = ok ? "#16a34a" : "";
+      btnDriveLogin.style.borderColor = ok ? "#16a34a" : "";
+    }
 
     async function fetchDriveVideos() {
       if (!accessToken) return;
-      setStatus("Memuat daftar Google Drive...");
+      setStatus("Memuat daftar...");
       const folderName = (localStorage.getItem("ms_folder") || "").trim();
       let q = "trashed = false and mimeType != 'application/vnd.google-apps.folder' and (mimeType contains 'video/' or name contains 'mp4' or name contains 'mkv' or name contains 'webm' or name contains 'mov' or name contains 'avi' or name contains 'm4v' or name contains 'flv' or name contains 'wmv' or name contains 'ts' or name contains '3gp' or name contains 'mpg' or name contains 'mpeg')";
       if (folderName) {
         const fq = encodeURIComponent(`mimeType = 'application/vnd.google-apps.folder' and name = '${folderName.replace(/'/g, "\\'")}' and trashed = false`);
-        const fr = await fetch(`https://www.googleapis.com/drive/v3/files?q=${fq}&fields=files(id,name)`, {
-          headers: { Authorization: "Bearer " + accessToken }
-        });
+        const fr = await fetch(`https://www.googleapis.com/drive/v3/files?q=${fq}&fields=files(id,name)`, { headers: { Authorization: "Bearer " + accessToken } });
         const fd = await fr.json();
-        if (fd.files && fd.files.length > 0) {
-          q = `'${fd.files[0].id}' in parents and ` + q;
-        }
+        if (fd.files && fd.files.length > 0) q = `'${fd.files[0].id}' in parents and ` + q;
       }
-      const url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&orderBy=modifiedTime desc&pageSize=200&fields=files(id,name,size,mimeType,modifiedTime)`;
-      const r = await fetch(url, { headers: { Authorization: "Bearer " + accessToken } });
-      if (!r.ok) {
-        setStatus(`Drive API HTTP ${r.status} — silakan login ulang`, true);
-        return;
-      }
-      const data = await r.json();
-      driveVideos = (data.files || []).filter((f) => {
-        const mt = (f.mimeType || "").toLowerCase();
-        return mt.startsWith("video/") || VIDEO_EXT_RE.test(f.name || "");
+      const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&orderBy=modifiedTime desc&pageSize=200&fields=files(id,name,size,mimeType,modifiedTime)`, {
+        headers: { Authorization: "Bearer " + accessToken }
       });
+      if (!r.ok) { setConnectedUI(false); setStatus(`Login ulang diperlukan (${r.status})`, true); return; }
+      const data = await r.json();
+      driveVideos = (data.files || []).filter((f) => (f.mimeType || "").toLowerCase().startsWith("video/") || VIDEO_EXT_RE.test(f.name || ""));
       renderDriveList();
-      setStatus(`${driveVideos.length} video siap di-stream`);
+      setStatus(`${driveVideos.length} video siap`);
     }
 
     async function playDriveFile(f) {
       currentDriveFile = f;
       currentVideoKey = "drv_" + f.id;
-      if (useDriveEmbed) {
-        showEmbedPlayer(f.id, f.name);
-        renderDriveList();
-        return;
-      }
       const okSw = await syncTokenToSW(accessToken);
-      if (!okSw) {
-        // Incognito / browser without Service Worker -> automatic Google Drive Streaming Player
-        showEmbedPlayer(f.id, f.name);
-        renderDriveList();
-        return;
-      }
-      const sz = Number(f.size || 0);
-      const mt = (f.mimeType || "video/mp4");
-      const streamUrl = `./gdrive-stream/${encodeURIComponent(f.id)}?size=${sz}&mime=${encodeURIComponent(mt)}&t=${encodeURIComponent(accessToken)}`;
+      if (!okSw) { showEmbedPlayer(f.id, f.name, "Auto"); renderDriveList(); return; }
+      const streamUrl = `./gdrive-stream/${encodeURIComponent(f.id)}?size=${Number(f.size || 0)}&mime=${encodeURIComponent(f.mimeType || "video/mp4")}&t=${encodeURIComponent(accessToken)}`;
       loadSource(streamUrl, f.name, "drv_" + f.id);
       renderDriveList();
     }
@@ -703,7 +944,7 @@
       const term = document.getElementById("searchInput").value.trim().toLowerCase();
       const filtered = driveVideos.filter((v) => v.name.toLowerCase().includes(term));
       if (!filtered.length) {
-        list.innerHTML = `<div class="hint">Tidak ada video ditemukan. Upload/simpan MP4 ke folder <b>${localStorage.getItem("ms_folder") || "Google Drive"}</b> lalu klik Refresh.</div>`;
+        list.innerHTML = `<div class="hint">Belum ada video di folder <b>${localStorage.getItem("ms_folder") || "Drive"}</b>.</div>`;
         return;
       }
       list.innerHTML = "";
@@ -714,10 +955,7 @@
         item.className = "video-item" + (currentVideoKey === "drv_" + f.id ? " active" : "");
         item.innerHTML = `
           <div class="v-name">${f.name}</div>
-          <div class="v-meta">
-            <span>${fmtBytes(f.size)}</span>
-            <span>${pct > 0 ? `Lanjut ${fmtTime(saved.t)} (${pct}%)` : "Belum ditonton"}</span>
-          </div>
+          <div class="v-meta"><span>${fmtBytes(f.size)}</span><span>${pct > 0 ? `Lanjut ${fmtTime(saved.t)} (${pct}%)` : "Belum ditonton"}</span></div>
           <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
         `;
         item.onclick = () => playDriveFile(f);
@@ -728,20 +966,6 @@
     document.getElementById("searchInput").oninput = renderDriveList;
     document.getElementById("btnRefreshDrive").onclick = fetchDriveVideos;
 
-    const btnDriveLogin = document.getElementById("btnDriveLogin");
-    function setConnectedUI(connected) {
-      if (connected) {
-        btnDriveLogin.textContent = "✅ Google Drive Terhubung";
-        btnDriveLogin.style.background = "#16a34a";
-        btnDriveLogin.style.borderColor = "#16a34a";
-      } else {
-        btnDriveLogin.textContent = "🔑 Login Google Drive";
-        btnDriveLogin.style.background = "";
-        btnDriveLogin.style.borderColor = "";
-      }
-    }
-
-    // Auto-restore token if still valid (< 55 min) so refreshing doesn't ask to login again
     (function restoreSavedToken() {
       try {
         const saved = JSON.parse(localStorage.getItem("ms_oauth_tok") || "null");
@@ -755,24 +979,12 @@
 
     btnDriveLogin.onclick = () => {
       const cid = (localStorage.getItem("ms_client_id") || inputClientId.value).trim();
-      if (!cid) {
-        driveSetupBox.classList.remove("hidden");
-        setStatus("Isi Google OAuth Client ID dulu di Drive Setup", true);
-        return;
-      }
-      if (!window.google || !google.accounts || !google.accounts.oauth2) {
-        setStatus("Google Sign-In belum selesai dimuat, coba 2 detik lagi", true);
-        return;
-      }
+      if (!cid || !window.google?.accounts?.oauth2) { setStatus("Tunggu 2 detik / cek Client ID", true); return; }
       tokenClient = google.accounts.oauth2.initTokenClient({
         client_id: cid,
         scope: DRIVE_SCOPE,
         callback: (resp) => {
-          if (resp.error) {
-            setConnectedUI(false);
-            setStatus("Login gagal: " + resp.error, true);
-            return;
-          }
+          if (resp.error) { setConnectedUI(false); setStatus("Login gagal", true); return; }
           accessToken = resp.access_token;
           try {
             const exp = Date.now() + Math.max(60, (Number(resp.expires_in || 3500) - 60)) * 1000;
@@ -785,34 +997,22 @@
       tokenClient.requestAccessToken({ prompt: accessToken ? "" : "consent" });
     };
 
-    // --- Direct URL & Local File ---
     document.getElementById("btnLoadUrl").onclick = () => {
       const u = document.getElementById("directUrl").value.trim();
       if (!u) return;
+      currentDriveFile = null;
       loadSource(u, u.split("/").pop().split("?")[0] || "Direct Stream", "url_" + u);
     };
     document.getElementById("btnTestSample").onclick = () => {
-      loadSource("https://samplelib.com/lib/preview/mp4/sample-5s.mp4", "Sample 5s MP4 (Test Streaming)", "sample_5s");
+      currentDriveFile = null;
+      loadSource("https://samplelib.com/lib/preview/mp4/sample-5s.mp4", "Sample 5s MP4", "sample_5s");
     };
     document.getElementById("localFileInput").onchange = (e) => {
       const f = e.target.files[0];
       if (!f) return;
+      currentDriveFile = null;
       loadSource(URL.createObjectURL(f), f.name, "local_" + f.name + "_" + f.size);
     };
-
-    // --- Optional auto-detect local Range-206 server (/api/local-videos) ---
-    fetch("/api/local-videos").then((r) => r.ok ? r.json() : null).then((items) => {
-      if (!items || !items.length) return;
-      document.getElementById("localServerListWrap").classList.remove("hidden");
-      const list = document.getElementById("localVideoList");
-      for (const f of items) {
-        const div = document.createElement("div");
-        div.className = "video-item";
-        div.innerHTML = `<div class="v-name">${f.name}</div><div class="v-meta"><span>${fmtBytes(f.size)}</span><span>LAN Stream</span></div>`;
-        div.onclick = () => loadSource("/media/" + encodeURIComponent(f.name), f.name, "lan_" + f.name);
-        list.appendChild(div);
-      }
-    }).catch(() => {});
   </script>
 </body>
 </html>

@@ -1,9 +1,15 @@
-// MuseStream Service Worker v2 — Exact 206 Content-Range Builder for Google Drive API v3
-// Fixes Chrome rejecting 206 responses when Drive CORS hides `Content-Range` from JS.
-// Uses 4 MiB bounded Range chunks -> fast startup, instant ±10s seeking, zero full download.
+// MuseStream Service Worker v3 — Zero-Stall Read-Ahead Prefetch Cache (8 MiB chunks, 32 MiB LRU)
+// Keeps +10s / +30s skips instant (0 ms latency) by prefetching the next 2 chunks in background.
 
 let currentToken = null;
-const CHUNK_SIZE = 4 * 1024 * 1024; // 4 MiB per Range request
+const CHUNK_SIZE = 8 * 1024 * 1024; // 8 MiB (~40-60s of HD video per chunk)
+const MAX_CACHE_CHUNKS = 4;         // 32 MiB max RAM footprint (LRU eviction)
+const PREFETCH_AHEAD = 2;           // Always prefetch next 2 chunks (16 MiB ahead)
+
+// Map<cacheKey, { buf: ArrayBuffer, ts: number }>
+const chunkCache = new Map();
+// Map<cacheKey, Promise<ArrayBuffer|null>>
+const inflight = new Map();
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
@@ -17,6 +23,68 @@ self.addEventListener("message", (event) => {
     }
   }
 });
+
+function evictLRU() {
+  while (chunkCache.size > MAX_CACHE_CHUNKS) {
+    let oldestKey = null;
+    let oldestTs = Infinity;
+    for (const [k, v] of chunkCache.entries()) {
+      if (v.ts < oldestTs) {
+        oldestTs = v.ts;
+        oldestKey = k;
+      }
+    }
+    if (oldestKey !== null) chunkCache.delete(oldestKey);
+    else break;
+  }
+}
+
+async function fetchAlignedChunk(fileId, token, chunkIdx, totalSize) {
+  const start = chunkIdx * CHUNK_SIZE;
+  if (start >= totalSize) return null;
+  const end = Math.min(totalSize - 1, start + CHUNK_SIZE - 1);
+  const key = `${fileId}:${chunkIdx}`;
+
+  const hit = chunkCache.get(key);
+  if (hit) {
+    hit.ts = Date.now();
+    return hit.buf;
+  }
+  if (inflight.has(key)) {
+    return inflight.get(key);
+  }
+
+  const driveUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&acknowledgeAbuse=true`;
+  const p = fetch(driveUrl, {
+    method: "GET",
+    headers: {
+      Authorization: "Bearer " + token,
+      Range: `bytes=${start}-${end}`,
+    },
+    mode: "cors",
+    credentials: "omit",
+  })
+    .then(async (resp) => {
+      if (!resp.ok && resp.status !== 206) throw new Error("HTTP " + resp.status);
+      const buf = await resp.arrayBuffer();
+      chunkCache.set(key, { buf, ts: Date.now() });
+      evictLRU();
+      return buf;
+    })
+    .finally(() => inflight.delete(key));
+
+  inflight.set(key, p);
+  return p;
+}
+
+function triggerPrefetch(fileId, token, currentChunkIdx, totalSize) {
+  for (let i = 1; i <= PREFETCH_AHEAD; i++) {
+    const nextIdx = currentChunkIdx + i;
+    if (nextIdx * CHUNK_SIZE < totalSize) {
+      fetchAlignedChunk(fileId, token, nextIdx, totalSize).catch(() => {});
+    }
+  }
+}
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
@@ -37,42 +105,41 @@ self.addEventListener("fetch", (event) => {
   const rangeHdr = event.request.headers.get("range") || "bytes=0-";
   const m = /^bytes=(\d+)-(\d*)$/i.exec(rangeHdr.trim());
   const start = m ? Number(m[1]) : 0;
-  let end = m && m[2] ? Math.min(totalSize - 1, Number(m[2])) : Math.min(totalSize - 1, start + CHUNK_SIZE - 1);
-  if (start >= totalSize || start > end) {
+  if (start >= totalSize) {
     event.respondWith(new Response(null, { status: 416, headers: { "Content-Range": `bytes */${totalSize}` } }));
     return;
   }
 
-  const reqRange = `bytes=${start}-${end}`;
-  const expectedLen = end - start + 1;
-  const driveUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&acknowledgeAbuse=true`;
+  const chunkIdx = Math.floor(start / CHUNK_SIZE);
+  const chunkStart = chunkIdx * CHUNK_SIZE;
+  const chunkEnd = Math.min(totalSize - 1, chunkStart + CHUNK_SIZE - 1);
+  const reqEnd = m && m[2] ? Math.min(chunkEnd, Number(m[2])) : chunkEnd;
 
   event.respondWith(
-    fetch(driveUrl, {
-      method: "GET",
-      headers: {
-        Authorization: "Bearer " + token,
-        Range: reqRange,
-      },
-      mode: "cors",
-      credentials: "omit",
-    }).then((resp) => {
-      if (!resp.ok && resp.status !== 206) {
-        return new Response(`Drive API HTTP ${resp.status}`, { status: resp.status });
+    (async () => {
+      try {
+        const buf = await fetchAlignedChunk(fileId, token, chunkIdx, totalSize);
+        // Kick off background read-ahead prefetch for next 16 MiB immediately!
+        triggerPrefetch(fileId, token, chunkIdx, totalSize);
+
+        const sliceStart = start - chunkStart;
+        const sliceEnd = reqEnd - chunkStart + 1;
+        const body = buf.slice(sliceStart, sliceEnd);
+
+        return new Response(body, {
+          status: 206,
+          statusText: "Partial Content",
+          headers: {
+            "Content-Type": mime.startsWith("video/") ? mime : "video/mp4",
+            "Accept-Ranges": "bytes",
+            "Content-Range": `bytes ${start}-${reqEnd}/${totalSize}`,
+            "Content-Length": String(body.byteLength),
+            "Cache-Control": "no-store",
+          },
+        });
+      } catch (err) {
+        return new Response("Stream prefetch error: " + err, { status: 502 });
       }
-      // Explicitly construct valid 206 headers so Chrome/Samsung/Via <video> accepts & seeks cleanly
-      const outHeaders = new Headers({
-        "Content-Type": mime.startsWith("video/") ? mime : "video/mp4",
-        "Accept-Ranges": "bytes",
-        "Content-Range": `bytes ${start}-${end}/${totalSize}`,
-        "Content-Length": String(expectedLen),
-        "Cache-Control": "no-store",
-      });
-      return new Response(resp.body, {
-        status: 206,
-        statusText: "Partial Content",
-        headers: outHeaders,
-      });
-    }).catch((err) => new Response("Stream proxy error: " + err, { status: 502 }))
+    })()
   );
 });
